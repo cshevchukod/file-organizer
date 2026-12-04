@@ -1,4 +1,5 @@
 import { Scanner } from "./lib/scanner.js";
+import { DuplicateFinder } from "./lib/duplicates.js";
 
 function formatSize(bytes) {
   if (bytes < 1024 * 1024) {
@@ -79,6 +80,57 @@ if (command === "scan") {
 
   try {
     await scanner.scan(directory);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      console.error(
+        `Error: File or directory not found: ${error.path || directory}`,
+      );
+    } else if (error.code === "EACCES") {
+      console.error(`Error: Permission denied: ${error.path || directory}`);
+    } else {
+      console.error(`Error: Unexpected error: ${error.message}`);
+    }
+
+    process.exit(1);
+  }
+}
+
+if (command === "duplicates") {
+  const duplicateFinder = new DuplicateFinder();
+
+  console.log(`Searching for duplicates in: ${directory}`);
+
+  duplicateFinder.on("file-processed", (data) => {
+    process.stdout.write(
+      `\rCalculating hashes... ${drawProgressBar(data.current, data.total)} files`,
+    );
+  });
+
+  duplicateFinder.on("duplicates-found", (data) => {
+    console.log(
+      `\n\nFound ${data.duplicates.length} duplicate groups (${formatSize(data.totalWastedSpace)} wasted):`,
+    );
+
+    data.duplicates.forEach((group, index) => {
+      console.log("\n------------------------------");
+      console.log(
+        `Group ${index + 1} (${group.filePaths.length} copies, ${formatSize(group.size)} each):`,
+      );
+      console.log(`SHA-256: ${group.hash}`);
+
+      for (const filePath of group.filePaths) {
+        console.log(`  ${filePath}`);
+      }
+
+      console.log(`Wasted space: ${formatSize(group.wastedSpace)}`);
+    });
+
+    console.log("\n------------------------------");
+    console.log(`Total wasted space: ${formatSize(data.totalWastedSpace)}`);
+  });
+
+  try {
+    await duplicateFinder.findDuplicates(directory);
   } catch (error) {
     if (error.code === "ENOENT") {
       console.error(
