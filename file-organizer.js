@@ -10,6 +10,14 @@ function formatSize(bytes) {
   }
 }
 
+function drawProgressBar(current, total, width = 20) {
+  const percentage = total === 0 ? 1 : current / total;
+  const filled = Math.round(percentage * width);
+  const bar = "█".repeat(filled) + "░".repeat(width - filled);
+
+  return `${bar} ${current}/${total}`;
+}
+
 const command = process.argv[2];
 const directory = process.argv[3];
 
@@ -33,11 +41,13 @@ if (command === "scan") {
   });
 
   scanner.on("file-found", (data) => {
-    console.log(data.path, data.size);
+    process.stdout.write(
+      `\rProcessing... ${drawProgressBar(data.current, data.total)} files`,
+    );
   });
 
   scanner.on("scan-complete", (data) => {
-    console.log("\nScan Results:");
+    console.log("\n\nScan Results:");
     console.log(`Total files: ${data.totalFiles}`);
     console.log(`Total size: ${formatSize(data.totalSize)}`);
 
