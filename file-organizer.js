@@ -43,6 +43,17 @@ if (command === "scan") {
     console.log(`Last 7 days: ${data.fileAge.last7Days} files`);
     console.log(`Last 30 days: ${data.fileAge.last30Days} files`);
     console.log(`Older than 90: ${data.fileAge.olderThan90Days} files`);
+    console.log("\nLargest files:");
+
+    data.largestFiles.forEach((file, index) => {
+      console.log(`${index + 1}. ${file.name} - ${file.size} bytes`);
+    });
+
+    if (data.oldestFile) {
+      console.log(
+        `\nOldest file: ${data.oldestFile.name} (modified ${data.oldestFile.daysOld} days ago)`,
+      );
+    }
   });
 
   await scanner.scan(directory);
