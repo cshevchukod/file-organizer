@@ -27,7 +27,17 @@ if (command === "scan") {
   });
 
   scanner.on("scan-complete", (data) => {
+    console.log("\nScan Results:");
     console.log(`Total files: ${data.totalFiles}`);
+    console.log(`Total size: ${data.totalSize} bytes`);
+
+    console.log("\nBy File Type:");
+
+    for (const [extension, stats] of data.byType) {
+      console.log(
+        `${extension}: ${stats.count} files, ${stats.totalSize} bytes`,
+      );
+    }
   });
 
   await scanner.scan(directory);
