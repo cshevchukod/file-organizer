@@ -38,6 +38,11 @@ if (command === "scan") {
         `${extension}: ${stats.count} files, ${stats.totalSize} bytes`,
       );
     }
+
+    console.log("\nFile Age:");
+    console.log(`Last 7 days: ${data.fileAge.last7Days} files`);
+    console.log(`Last 30 days: ${data.fileAge.last30Days} files`);
+    console.log(`Older than 90: ${data.fileAge.olderThan90Days} files`);
   });
 
   await scanner.scan(directory);
