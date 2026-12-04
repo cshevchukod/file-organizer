@@ -22,6 +22,16 @@ function drawProgressBar(current, total, width = 20) {
   return `${bar} ${current}/${total}`;
 }
 
+function formatFileError(error, filePath) {
+  if (error.code === "ENOENT") {
+    return `File or directory not found: ${error.path || filePath}`;
+  } else if (error.code === "EACCES") {
+    return `Permission denied: ${error.path || filePath}`;
+  } else {
+    return `Unexpected error: ${error.message}`;
+  }
+}
+
 const command = process.argv[2];
 const directory = process.argv[3];
 
@@ -189,7 +199,9 @@ if (command === "organize") {
   });
 
   organizer.on("copy-error", (data) => {
-    console.error(`\nError copying ${data.sourcePath}: ${data.error.message}`);
+    console.error(
+      `\nError copying ${data.sourcePath}: ${formatFileError(data.error, data.sourcePath)}`,
+    );
   });
 
   try {
@@ -271,7 +283,9 @@ if (command === "cleanup") {
       );
 
       for (const item of data.errors) {
-        console.error(`Error deleting ${item.path}: ${item.error.message}`);
+        console.error(
+          `Error deleting ${item.path}: ${formatFileError(item.error, item.path)}`,
+        );
       }
 
       if (data.errors.length > 0) {
