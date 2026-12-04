@@ -77,5 +77,19 @@ if (command === "scan") {
     }
   });
 
-  await scanner.scan(directory);
+  try {
+    await scanner.scan(directory);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      console.error(
+        `Error: File or directory not found: ${error.path || directory}`,
+      );
+    } else if (error.code === "EACCES") {
+      console.error(`Error: Permission denied: ${error.path || directory}`);
+    } else {
+      console.error(`Error: Unexpected error: ${error.message}`);
+    }
+
+    process.exit(1);
+  }
 }
