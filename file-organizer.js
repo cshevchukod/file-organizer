@@ -1,3 +1,5 @@
+import { Scanner } from "./lib/scanner.js";
+
 const command = process.argv[2];
 const directory = process.argv[3];
 
@@ -13,5 +15,20 @@ if (!commands.includes(command)) {
   process.exit(1);
 }
 
-console.log("Command:", command);
-console.log("Directory:", directory);
+if (command === "scan") {
+  const scanner = new Scanner();
+
+  scanner.on("scan-start", (data) => {
+    console.log(`Scanning: ${data.directory}`);
+  });
+
+  scanner.on("file-found", (data) => {
+    console.log(data.path, data.size);
+  });
+
+  scanner.on("scan-complete", (data) => {
+    console.log(`Total files: ${data.totalFiles}`);
+  });
+
+  await scanner.scan(directory);
+}
