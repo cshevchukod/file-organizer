@@ -1,5 +1,15 @@
 import { Scanner } from "./lib/scanner.js";
 
+function formatSize(bytes) {
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  } else if (bytes < 1024 * 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  } else {
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+}
+
 const command = process.argv[2];
 const directory = process.argv[3];
 
@@ -29,13 +39,13 @@ if (command === "scan") {
   scanner.on("scan-complete", (data) => {
     console.log("\nScan Results:");
     console.log(`Total files: ${data.totalFiles}`);
-    console.log(`Total size: ${data.totalSize} bytes`);
+    console.log(`Total size: ${formatSize(data.totalSize)}`);
 
     console.log("\nBy File Type:");
 
     for (const [extension, stats] of data.byType) {
       console.log(
-        `${extension}: ${stats.count} files, ${stats.totalSize} bytes`,
+        `${extension}: ${stats.count} files, ${formatSize(stats.totalSize)}`,
       );
     }
 
@@ -43,10 +53,11 @@ if (command === "scan") {
     console.log(`Last 7 days: ${data.fileAge.last7Days} files`);
     console.log(`Last 30 days: ${data.fileAge.last30Days} files`);
     console.log(`Older than 90: ${data.fileAge.olderThan90Days} files`);
+
     console.log("\nLargest files:");
 
     data.largestFiles.forEach((file, index) => {
-      console.log(`${index + 1}. ${file.name} - ${file.size} bytes`);
+      console.log(`${index + 1}. ${file.name} - ${formatSize(file.size)}`);
     });
 
     if (data.oldestFile) {
