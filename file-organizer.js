@@ -1,5 +1,7 @@
 import { Scanner } from "./lib/scanner.js";
 import { DuplicateFinder } from "./lib/duplicates.js";
+import { Organizer } from "./lib/organizer.js";
+import path from "node:path";
 
 function formatSize(bytes) {
   if (bytes < 1024 * 1024) {
@@ -131,6 +133,85 @@ if (command === "duplicates") {
 
   try {
     await duplicateFinder.findDuplicates(directory);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      console.error(
+        `Error: File or directory not found: ${error.path || directory}`,
+      );
+    } else if (error.code === "EACCES") {
+      console.error(`Error: Permission denied: ${error.path || directory}`);
+    } else {
+      console.error(`Error: Unexpected error: ${error.message}`);
+    }
+
+    process.exit(1);
+  }
+}
+
+if (command === "organize") {
+  const outputDirectory = process.argv[5];
+
+  if (
+    process.argv[4] !== "--output" ||
+    !outputDirectory ||
+    outputDirectory.startsWith("--")
+  ) {
+    console.error(
+      "Error: Output directory is required. Use --output <directory>",
+    );
+    process.exit(1);
+  }
+
+  const relativePath = path.relative(directory, outputDirectory);
+
+  if (
+    relativePath === "" ||
+    (relativePath !== ".." &&
+      !relativePath.startsWith(".." + path.sep) &&
+      !path.isAbsolute(relativePath))
+  ) {
+    console.error(
+      "Error: Output directory must be outside the source directory.",
+    );
+    process.exit(1);
+  }
+
+  const organizer = new Organizer();
+
+  console.log(`Organizing: ${directory}`);
+  console.log(`Target: ${outputDirectory}`);
+
+  organizer.on("copy-complete", (data) => {
+    process.stdout.write(
+      `\rCopying files... ${drawProgressBar(data.current, data.total)}`,
+    );
+  });
+
+  organizer.on("copy-error", (data) => {
+    console.error(`\nError copying ${data.sourcePath}: ${data.error.message}`);
+  });
+
+  try {
+    const result = await organizer.organize(directory, outputDirectory);
+
+    if (result.failed === 0) {
+      console.log("\n\nOrganization complete!");
+    } else {
+      console.log(`\n\nOrganization finished with ${result.failed} errors.`);
+      process.exitCode = 1;
+    }
+
+    console.log("\nSummary:");
+
+    for (const [category, count] of Object.entries(result.summary)) {
+      console.log(
+        `${category}: ${count} files -> ${path.join(outputDirectory, category)}`,
+      );
+    }
+
+    console.log(
+      `\nTotal copied: ${result.totalCopied} files (${formatSize(result.totalSize)})`,
+    );
   } catch (error) {
     if (error.code === "ENOENT") {
       console.error(
